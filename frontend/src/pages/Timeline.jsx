@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import TimelineItem from "../components/TimelineItem";
 
+const API_URL = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
+
 function Timeline() {
   const [evidence, setEvidence] = useState([]);
 
   useEffect(() => {
-    fetch("http://127.0.0.1:8000/api/evidence")
+    fetch(`${API_URL}/api/evidence`)
       .then((res) => res.json())
       .then((data) => {
         const sorted = [...data].sort(

@@ -4,6 +4,7 @@ import EvidenceTable from "./components/EvidenceTable";
 import Timeline from "./pages/Timeline";
 import NetworkGraph from "./pages/NetworkGraph";
 import CompromisedAssets from "./pages/CompromisedAssets";
+import GeoTrace from "./pages/GeoTrace";
 
 function App() {
   return (
