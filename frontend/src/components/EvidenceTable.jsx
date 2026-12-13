@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-
-const API_URL = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
+import { API_URL, severityColors, SeverityBadge } from "../theme";
 
 function EvidenceTable() {
   const [evidence, setEvidence] = useState([]);
@@ -8,15 +7,9 @@ function EvidenceTable() {
   const [uploading, setUploading] = useState(false);
   const [verifyResults, setVerifyResults] = useState({});
   const [analyzing, setAnalyzing] = useState({});
+  const [recommending, setRecommending] = useState({});
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState(null);
-
-  const severityColors = {
-    Low: "#3fb950",
-    Medium: "#d29922",
-    High: "#f85149",
-    Critical: "#da3633",
-  };
 
   const fetchEvidence = () => {
     fetch(`${API_URL}/api/evidence`)
@@ -63,14 +56,9 @@ function EvidenceTable() {
   const handleAnalyze = async (id) => {
     setAnalyzing((prev) => ({ ...prev, [id]: true }));
     try {
-      const res = await fetch(`${API_URL}/api/evidence/${id}/analyze`, {
-        method: "POST",
-      });
-      if (res.ok) {
-        fetchEvidence();
-      } else {
-        alert("Analysis failed");
-      }
+      const res = await fetch(`${API_URL}/api/evidence/${id}/analyze`, { method: "POST" });
+      if (res.ok) fetchEvidence();
+      else alert("Analysis failed");
     } catch (e) {
       alert("Analysis failed: backend unreachable");
     }
@@ -78,10 +66,9 @@ function EvidenceTable() {
   };
 
   const handleRecommend = async (id) => {
+    setRecommending((prev) => ({ ...prev, [id]: true }));
     try {
-      const res = await fetch(`${API_URL}/api/evidence/${id}/recommend`, {
-        method: "POST",
-      });
+      const res = await fetch(`${API_URL}/api/evidence/${id}/recommend`, { method: "POST" });
       if (res.ok) {
         fetchEvidence();
       } else {
@@ -91,6 +78,7 @@ function EvidenceTable() {
     } catch (e) {
       alert("Recommendation failed: backend unreachable");
     }
+    setRecommending((prev) => ({ ...prev, [id]: false }));
   };
 
   const handleSearch = async () => {
@@ -99,11 +87,8 @@ function EvidenceTable() {
       return;
     }
     try {
-      const res = await fetch(
-        `${API_URL}/api/evidence/search?q=${encodeURIComponent(searchQuery)}`
-      );
-      const data = await res.json();
-      setSearchResults(data);
+      const res = await fetch(`${API_URL}/api/evidence/search?q=${encodeURIComponent(searchQuery)}`);
+      setSearchResults(await res.json());
     } catch (e) {
       alert("Search failed: backend unreachable");
     }
@@ -117,132 +102,157 @@ function EvidenceTable() {
   const displayedEvidence = searchResults ?? evidence;
 
   return (
-    <div style={{ padding: "2rem", color: "#c9d1d9", background: "#0d1117", minHeight: "100vh" }}>
-      <h2 style={{ color: "#58a6ff" }}>Evidence Collection</h2>
+    <div className="page">
+      <h1 className="page-title">Evidence Collection</h1>
+      <p className="page-subtitle">Upload system, security or crash logs, verify integrity and run AI analysis.</p>
 
-      <div style={{ marginBottom: "1rem" }}>
-        <input type="file" onChange={(e) => setFile(e.target.files[0])} />
-        <button onClick={handleUpload} disabled={uploading || !file} style={{ marginLeft: "1rem" }}>
-          {uploading ? "Uploading..." : "Upload"}
-        </button>
-      </div>
-
-      <div style={{ marginBottom: "1rem" }}>
-        <input
-          type="text"
-          placeholder="Semantic search (e.g. brute force login)"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          style={{ width: "300px" }}
-        />
-        <button onClick={handleSearch} style={{ marginLeft: "0.5rem" }}>
-          Search
-        </button>
-        {searchResults && (
-          <button onClick={handleClearSearch} style={{ marginLeft: "0.5rem" }}>
-            Clear
+      <div className="card toolbar" style={{ justifyContent: "space-between" }}>
+        <div className="toolbar">
+          <input
+            type="file"
+            className="input"
+            accept=".log,.txt,.csv,.json"
+            onChange={(e) => setFile(e.target.files[0])}
+          />
+          <button className="btn" onClick={handleUpload} disabled={uploading || !file}>
+            {uploading ? "Uploading…" : "Upload"}
           </button>
-        )}
+        </div>
+        <div className="toolbar">
+          <input
+            type="text"
+            className="input"
+            placeholder="Semantic search, e.g. disk failure"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+            style={{ width: 280 }}
+          />
+          <button className="btn btn-ghost" onClick={handleSearch}>Search</button>
+          {searchResults && (
+            <button className="btn btn-ghost" onClick={handleClearSearch}>Clear</button>
+          )}
+        </div>
       </div>
 
-      <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.85rem" }}>
-        <thead>
-          <tr style={{ borderBottom: "1px solid #30363d" }}>
-            <th style={{ textAlign: "left" }}>Filename</th>
-            <th style={{ textAlign: "left" }}>Source</th>
-            <th style={{ textAlign: "left" }}>Status</th>
-            <th style={{ textAlign: "left" }}>SHA-256 Hash</th>
-            <th style={{ textAlign: "left" }}>Integrity</th>
-            <th style={{ textAlign: "left" }}>AI Analysis</th>
-            <th style={{ textAlign: "left" }}>Compromised Assets</th>
-            <th style={{ textAlign: "left" }}>Report</th>
-          </tr>
-        </thead>
-        <tbody>
-          {displayedEvidence.map((e) => (
-            <tr key={e.id} style={{ borderBottom: "1px solid #21262d" }}>
-              <td>{e.filename}</td>
-              <td>{e.source}</td>
-              <td>{e.status}</td>
-              <td style={{ fontFamily: "monospace", wordBreak: "break-all" }}>{e.hash_value}</td>
-              <td>
-                <button onClick={() => handleVerify(e.id)}>Verify</button>
-                {verifyResults[e.id] !== undefined && (
-                  <span
-                    style={{
-                      marginLeft: "0.5rem",
-                      color: verifyResults[e.id] ? "#3fb950" : "#f85149",
-                    }}
-                  >
-                    {verifyResults[e.id] ? "✔ Verified" : "✘ Tampered"}
-                  </span>
-                )}
-              </td>
-              <td>
-                {e.ai_analysis ? (
-                  <div>
-                    <div>
-                      <strong>{e.ai_analysis.attack_type}</strong> ({e.ai_analysis.severity})
-                    </div>
-                    <div style={{ fontSize: "0.75rem", color: "#8b949e" }}>
-                      {e.ai_analysis.threat_summary}
-                    </div>
-                    <div style={{ fontSize: "0.75rem", marginTop: "0.3rem" }}>
-                      <strong>Entry:</strong> {e.ai_analysis.entry_point}
-                    </div>
-                    <div style={{ fontSize: "0.75rem" }}>
-                      <strong>Vector:</strong> {e.ai_analysis.attack_vector}
-                      {e.ai_analysis.mitre_technique && (
-                        <span style={{ color: "#39c5cf" }}> ({e.ai_analysis.mitre_technique})</span>
-                      )}
-                    </div>
-                    <div style={{ marginTop: "0.3rem" }}>
-                      {e.recommendations ? (
-                        <div style={{ fontSize: "0.75rem", color: "#3fb950" }}>
-                          ✔ Recommendations generated ({e.recommendations.containment_steps.length} containment steps)
-                        </div>
-                      ) : (
-                        <button onClick={() => handleRecommend(e.id)}>Generate Recommendations</button>
-                      )}
-                    </div>
-                  </div>
-                ) : (
-                  <button onClick={() => handleAnalyze(e.id)} disabled={analyzing[e.id]}>
-                    {analyzing[e.id] ? "Analyzing..." : "Analyze"}
-                  </button>
-                )}
-              </td>
-              <td>
-                {e.ai_analysis && e.ai_analysis.compromised_assets && e.ai_analysis.compromised_assets.length > 0 ? (
-                  <div>
-                    {e.ai_analysis.compromised_assets.map((a, i) => (
+      {displayedEvidence.length === 0 ? (
+        <div className="empty">
+          {searchResults ? "No matching evidence." : "No evidence yet. Upload a file to get started."}
+        </div>
+      ) : (
+        <div className="card table-wrap" style={{ padding: "0.5rem" }}>
+          <table className="table">
+            <thead>
+              <tr>
+                <th>File</th>
+                <th>Status</th>
+                <th>SHA-256</th>
+                <th>Integrity</th>
+                <th style={{ width: "32%" }}>AI Analysis</th>
+                <th>Assets</th>
+                <th>Report</th>
+              </tr>
+            </thead>
+            <tbody>
+              {displayedEvidence.map((e) => (
+                <tr key={e.id}>
+                  <td>
+                    <div style={{ fontWeight: 600 }}>{e.filename}</div>
+                    <div className="muted small">{e.source}</div>
+                  </td>
+                  <td><span className="badge">{e.status}</span></td>
+                  <td className="mono small muted" title={e.hash_value}>
+                    {e.hash_value ? `${e.hash_value.slice(0, 12)}…` : "-"}
+                  </td>
+                  <td>
+                    <button className="btn btn-ghost" onClick={() => handleVerify(e.id)}>Verify</button>
+                    {verifyResults[e.id] !== undefined && (
                       <div
-                        key={i}
+                        className="small"
                         style={{
-                          fontSize: "0.75rem",
-                          color: severityColors[a.severity] || "#8b949e",
-                          marginBottom: "0.15rem",
+                          marginTop: 6,
+                          fontWeight: 600,
+                          color: verifyResults[e.id] ? severityColors.Low : severityColors.High,
                         }}
                       >
-                        [{a.asset_type}] {a.value}
+                        {verifyResults[e.id] ? "✔ Verified" : "✘ Tampered"}
                       </div>
-                    ))}
-                  </div>
-                ) : e.ai_analysis ? (
-                  <span style={{ fontSize: "0.75rem", color: "#8b949e" }}>None identified</span>
-                ) : (
-                  <span style={{ fontSize: "0.75rem", color: "#8b949e" }}>-</span>
-                )}
-              </td>
-              <td>
-                <a href={API_URL + "/api/evidence/" + e.id + "/report"} target="_blank" rel="noopener noreferrer">
-                  <button>Download Report</button>
-                </a>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+                    )}
+                  </td>
+                  <td>
+                    {e.ai_analysis ? (
+                      <div>
+                        <div className="small muted" style={{ marginBottom: 2 }}>
+                          {e.ai_analysis.incident_category}
+                        </div>
+                        <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 4 }}>
+                          <strong>{e.ai_analysis.attack_type}</strong>
+                          <SeverityBadge level={e.ai_analysis.severity} />
+                        </div>
+                        <div className="small muted">{e.ai_analysis.threat_summary}</div>
+                        <div className="small" style={{ marginTop: 6 }}>
+                          <strong>Trigger:</strong> {e.ai_analysis.entry_point}
+                        </div>
+                        <div className="small">
+                          <strong>Vector:</strong> {e.ai_analysis.attack_vector}
+                          {e.ai_analysis.mitre_technique && (
+                            <span className="badge" style={{ marginLeft: 6 }}>{e.ai_analysis.mitre_technique}</span>
+                          )}
+                        </div>
+                        <div style={{ marginTop: 8 }}>
+                          {e.recommendations ? (
+                            <div className="small" style={{ color: severityColors.Low, fontWeight: 600 }}>
+                              ✔ Recommendations ready, see report
+                            </div>
+                          ) : (
+                            <button
+                              className="btn btn-ghost"
+                              onClick={() => handleRecommend(e.id)}
+                              disabled={recommending[e.id]}
+                            >
+                              {recommending[e.id] ? "Generating…" : "Generate Recommendations"}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <button className="btn" onClick={() => handleAnalyze(e.id)} disabled={analyzing[e.id]}>
+                        {analyzing[e.id] ? "Analyzing…" : "Analyze"}
+                      </button>
+                    )}
+                  </td>
+                  <td>
+                    {e.ai_analysis?.compromised_assets?.length > 0 ? (
+                      e.ai_analysis.compromised_assets.map((a, i) => (
+                        <div
+                          key={i}
+                          className="small"
+                          style={{ color: severityColors[a.severity] || "inherit", marginBottom: 3 }}
+                        >
+                          {a.asset_type}: {a.value}
+                        </div>
+                      ))
+                    ) : (
+                      <span className="small muted">{e.ai_analysis ? "None" : "-"}</span>
+                    )}
+                  </td>
+                  <td>
+                    <a
+                      className="btn btn-ghost"
+                      style={{ textDecoration: "none", display: "inline-block" }}
+                      href={`${API_URL}/api/evidence/${e.id}/report`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      PDF
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

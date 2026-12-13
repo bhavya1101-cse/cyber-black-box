@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import StatCard from "../components/StatCard";
+import { API_URL, colors, severityColors } from "../theme";
 
-const API_URL = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
+const severityRank = { Low: 1, Medium: 2, High: 3, Critical: 4 };
 
 function Dashboard() {
   const [evidence, setEvidence] = useState([]);
@@ -11,53 +12,52 @@ function Dashboard() {
   useEffect(() => {
     fetch(`${API_URL}/api/evidence`)
       .then((res) => res.json())
-      .then((data) => {
-        setEvidence(data);
-        setLoading(false);
-      })
-      .catch(() => {
-        console.error("Could not load evidence");
-        setLoading(false);
-      });
+      .then(setEvidence)
+      .catch(() => console.error("Could not load evidence"))
+      .finally(() => setLoading(false));
   }, []);
 
-  const totalIncidents = evidence.length;
-  const activeAlerts = evidence.filter((e) => e.status !== "resolved").length;
-  const riskLevel = totalIncidents > 5 ? "High" : totalIncidents > 0 ? "Medium" : "Low";
-  const latestAttack = evidence.length > 0 ? evidence[evidence.length - 1].filename : "None";
+  const analyzed = evidence.filter((e) => e.ai_analysis);
+  const attacks = analyzed.filter((e) => e.ai_analysis.incident_category === "Security Attack").length;
+  const failures = analyzed.filter((e) => e.ai_analysis.incident_category === "System Failure").length;
+  const highest = analyzed.reduce((top, e) => {
+    const s = e.ai_analysis.severity;
+    return (severityRank[s] || 0) > (severityRank[top] || 0) ? s : top;
+  }, null);
+  const latest = analyzed.length > 0 ? analyzed[analyzed.length - 1].ai_analysis.attack_type : "None";
 
-  const chartData = evidence.map((e, i) => ({
-    name: `#${i + 1}`,
-    uploads: i + 1,
-  }));
-
-  const riskColor = riskLevel === "High" ? "#f85149" : riskLevel === "Medium" ? "#d29922" : "#3fb950";
+  const chartData = evidence.map((e, i) => ({ name: `#${i + 1}`, evidence: i + 1 }));
 
   return (
-    <div style={{ padding: "2rem", background: "#0d1117", minHeight: "100vh", color: "#c9d1d9" }}>
-      <h1>TraceVault — Email Threat Intelligence Dashboard</h1>
+    <div className="page">
+      <h1 className="page-title">SOC Dashboard</h1>
+      <p className="page-subtitle">Attacks and system failures reconstructed from collected logs.</p>
 
       {loading ? (
-        <p style={{ color: "#8b949e" }}>Loading evidence...</p>
+        <p className="muted">Loading evidence…</p>
       ) : (
         <>
-          <div style={{ display: "flex", gap: "1rem", flexWrap: "wrap", marginBottom: "2rem" }}>
-            <StatCard label="Emails Analyzed" value={totalIncidents} color="#58a6ff" />
-            <StatCard label="Active Alerts" value={activeAlerts} color="#a371f7" />
-            <StatCard label="Risk Level" value={riskLevel} color={riskColor} />
-            <StatCard label="Latest Threat" value={latestAttack} color="#39c5cf" />
-            <StatCard label="Investigation Status" value={totalIncidents > 0 ? "In Progress" : "Idle"} color="#d29922" />
+          <div className="stats">
+            <StatCard label="Total Evidence" value={evidence.length} color={colors.primaryDark} />
+            <StatCard label="Security Attacks" value={attacks} color={severityColors.High} />
+            <StatCard label="System Failures" value={failures} color={severityColors.Medium} />
+            <StatCard
+              label="Highest Severity"
+              value={highest || "None"}
+              color={highest ? severityColors[highest] : colors.muted}
+            />
+            <StatCard label="Latest Incident" value={latest} color={colors.text} />
           </div>
 
-          <div style={{ background: "#161b22", borderRadius: "10px", padding: "1.5rem" }}>
-            <h3>Threat Detections Over Time</h3>
+          <div className="card">
+            <h3 className="section-title">Evidence Collected Over Time</h3>
             <ResponsiveContainer width="100%" height={250}>
               <LineChart data={chartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#30363d" />
-                <XAxis dataKey="name" stroke="#8b949e" />
-                <YAxis stroke="#8b949e" />
-                <Tooltip contentStyle={{ background: "#161b22", border: "1px solid #30363d" }} />
-                <Line type="monotone" dataKey="uploads" stroke="#58a6ff" strokeWidth={2} />
+                <CartesianGrid strokeDasharray="3 3" stroke={colors.border} vertical={false} />
+                <XAxis dataKey="name" stroke={colors.muted} tickLine={false} />
+                <YAxis stroke={colors.muted} tickLine={false} allowDecimals={false} />
+                <Tooltip contentStyle={{ borderRadius: 8, border: `1px solid ${colors.border}` }} />
+                <Line type="monotone" dataKey="evidence" stroke={colors.primary} strokeWidth={2.5} dot={{ r: 3 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>

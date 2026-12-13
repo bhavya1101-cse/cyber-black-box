@@ -8,24 +8,8 @@ class CompromisedAsset(BaseModel):
     severity: str
 
 
-class HeaderAnalysis(BaseModel):
-    spf: str
-    dkim: str
-    dmarc: str
-    from_address: str
-    display_name: str
-    reply_to: str | None = None
-
-
-class GeoHop(BaseModel):
-    ip: str
-    city: str | None = None
-    country: str | None = None
-    isp: str | None = None
-    confidence: str
-
-
 class AIAnalysis(BaseModel):
+    incident_category: str = "Unknown"  # Security Attack, System Failure, or Normal Activity
     attack_type: str
     severity: str
     confidence_score: float
@@ -35,7 +19,6 @@ class AIAnalysis(BaseModel):
     mitre_technique: str | None = None
     root_cause_explanation: str
     compromised_assets: list[CompromisedAsset] = []
-    header_analysis: HeaderAnalysis | None = None
 
 
 class Recommendations(BaseModel):
@@ -56,4 +39,3 @@ class Evidence(BaseModel):
     hash_algorithm: str = "SHA-256"
     ai_analysis: AIAnalysis | None = None
     recommendations: Recommendations | None = None
-    geo_trace: list[GeoHop] = []

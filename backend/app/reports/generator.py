@@ -12,13 +12,13 @@ def generate_report_pdf(evidence: Evidence) -> BytesIO:
     doc = SimpleDocTemplate(buffer, pagesize=letter)
     styles = getSampleStyleSheet()
 
-    title_style = ParagraphStyle("TitleStyle", parent=styles["Title"], textColor=colors.HexColor("#0d1117"))
-    heading_style = ParagraphStyle("HeadingStyle", parent=styles["Heading2"], textColor=colors.HexColor("#1f6feb"))
+    title_style = ParagraphStyle("TitleStyle", parent=styles["Title"], textColor=colors.HexColor("#0f5fa8"))
+    heading_style = ParagraphStyle("HeadingStyle", parent=styles["Heading2"], textColor=colors.HexColor("#2a8bd8"))
     body_style = styles["BodyText"]
 
     elements = []
 
-    elements.append(Paragraph("TraceVault - Investigation Report", title_style))    
+    elements.append(Paragraph("Cyber Black Box - Investigation Report", title_style))
     elements.append(Spacer(1, 12))
 
     elements.append(Paragraph("Incident Summary", heading_style))
@@ -43,32 +43,26 @@ def generate_report_pdf(evidence: Evidence) -> BytesIO:
         a = evidence.ai_analysis
         elements.append(Paragraph("AI Analysis Findings", heading_style))
         elements.append(_build_table([
-            ["Attack Type", a.attack_type],
+            ["Incident Category", a.incident_category],
+            ["Incident Type", a.attack_type],
             ["Severity", a.severity],
             ["Confidence Score", f"{a.confidence_score:.2f}"],
         ]))
         elements.append(Spacer(1, 8))
-        elements.append(Paragraph(f"<b>Threat Summary:</b> {a.threat_summary}", body_style))
+        elements.append(Paragraph(f"<b>Summary:</b> {a.threat_summary}", body_style))
         elements.append(Spacer(1, 12))
 
         elements.append(Paragraph("Root Cause Analysis", heading_style))
         elements.append(_build_table([
-            ["Entry Point", a.entry_point],
-            ["Attack Vector", a.attack_vector],
+            ["Entry Point / Trigger", a.entry_point],
+            ["Vector / Failing Component", a.attack_vector],
             ["MITRE Technique", a.mitre_technique or "N/A"],
         ]))
         elements.append(Spacer(1, 8))
         elements.append(Paragraph(f"<b>Explanation:</b> {a.root_cause_explanation}", body_style))
         elements.append(Spacer(1, 12))
 
-        elements.append(Paragraph("Compromised Assets", heading_style))
-        if evidence.geo_trace:
-            elements.append(Paragraph("GeoLocation & Relay Trace", heading_style))
-            geo_rows = [["IP", "Location", "ISP", "Confidence"]] + [
-                [h.ip, f"{h.city}, {h.country}", h.isp, h.confidence] for h in evidence.geo_trace
-            ]
-            elements.append(_build_table(geo_rows, header=True))
-            elements.append(Spacer(1, 12))
+        elements.append(Paragraph("Affected Assets", heading_style))
         if a.compromised_assets:
             asset_rows = [["Type", "Value", "Severity"]] + [
                 [ast.asset_type, ast.value, ast.severity] for ast in a.compromised_assets
@@ -100,23 +94,30 @@ def generate_report_pdf(evidence: Evidence) -> BytesIO:
     return buffer
 
 
+_cell_style = ParagraphStyle("Cell", fontSize=9, leading=11)
+_head_style = ParagraphStyle("HeadCell", parent=_cell_style, textColor=colors.white)
+
+
 def _build_table(data, header=False):
-    table = Table(data, colWidths=[150, 350])
+    rows = []
+    for r, row in enumerate(data):
+        style = _head_style if header and r == 0 else _cell_style
+        rows.append([Paragraph(str(v), style) for v in row])
+    widths = [150, 350] if len(data[0]) == 2 else [500 / len(data[0])] * len(data[0])
+    table = Table(rows, colWidths=widths)
     style = [
-        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#30363d")),
-        ("FONTSIZE", (0, 0), (-1, -1), 9),
+        ("GRID", (0, 0), (-1, -1), 0.5, colors.HexColor("#d6e7f7")),
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
     ]
     if header:
-        style.append(("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#161b22")))
-        style.append(("TEXTCOLOR", (0, 0), (-1, 0), colors.white))
+        style.append(("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#2a8bd8")))
     table.setStyle(TableStyle(style))
     return table
 
 
 def _basic_recommendation(attack_type: str, severity: str) -> str:
     return (
-        f"Given the identified {attack_type} activity at {severity} severity, immediate containment "
-        "of affected assets is recommended, followed by credential resets for any implicated accounts "
-        "and a review of related access logs for lateral movement."
+        f"Given the identified {attack_type} incident at {severity} severity, isolate or stabilise the "
+        "affected systems, preserve the original logs, and review related events to confirm the root cause "
+        "before restoring normal operation. Use 'Generate Recommendations' for detailed AI guidance."
     )

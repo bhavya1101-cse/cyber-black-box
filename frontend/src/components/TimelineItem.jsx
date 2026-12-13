@@ -1,33 +1,23 @@
-import { useEffect, useState } from "react";
-import TimelineItem from "../components/TimelineItem";
+import { SeverityBadge } from "../theme";
 
-const API_URL = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
-
-function Timeline() {
-  const [evidence, setEvidence] = useState([]);
-
-  useEffect(() => {
-    fetch(`${API_URL}/api/evidence`)
-      .then((res) => res.json())
-      .then((data) => {
-        const sorted = [...data].sort(
-          (a, b) => new Date(a.uploaded_at) - new Date(b.uploaded_at)
-        );
-        setEvidence(sorted);
-      })
-      .catch(() => console.error("Could not load evidence"));
-  }, []);
-
+function TimelineItem({ evidence, index }) {
+  const a = evidence.ai_analysis;
   return (
-    <div style={{ padding: "2rem", background: "#0d1117", minHeight: "100vh", color: "#c9d1d9" }}>
-      <h1 style={{ color: "#58a6ff", marginBottom: "1.5rem" }}>Attack Timeline Reconstruction</h1>
-      {evidence.length === 0 ? (
-        <p style={{ color: "#8b949e" }}>No evidence collected yet.</p>
-      ) : (
-        evidence.map((e, i) => <TimelineItem key={e.id} evidence={e} index={i} />)
-      )}
+    <div className="timeline-item">
+      <div className="card" style={{ marginBottom: 0 }}>
+        <div className="small muted" style={{ marginBottom: 4 }}>
+          Step {index + 1} · {new Date(evidence.uploaded_at).toLocaleString()}
+        </div>
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <strong>{evidence.filename}</strong>
+          {a && <SeverityBadge level={a.severity} />}
+        </div>
+        <div className="small muted" style={{ marginTop: 4 }}>
+          {a ? `${a.incident_category} · ${a.attack_type}: ${a.threat_summary}` : "Not analyzed yet."}
+        </div>
+      </div>
     </div>
   );
 }
 
-export default Timeline;
+export default TimelineItem;

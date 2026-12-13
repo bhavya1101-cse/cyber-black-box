@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import TimelineItem from "../components/TimelineItem";
-
-const API_URL = process.env.REACT_APP_API_URL || "http://127.0.0.1:8000";
+import { API_URL } from "../theme";
 
 function Timeline() {
   const [evidence, setEvidence] = useState([]);
@@ -10,21 +9,23 @@ function Timeline() {
     fetch(`${API_URL}/api/evidence`)
       .then((res) => res.json())
       .then((data) => {
-        const sorted = [...data].sort(
-          (a, b) => new Date(a.uploaded_at) - new Date(b.uploaded_at)
-        );
-        setEvidence(sorted);
+        setEvidence([...data].sort((a, b) => new Date(a.uploaded_at) - new Date(b.uploaded_at)));
       })
       .catch(() => console.error("Could not load evidence"));
   }, []);
 
   return (
-    <div style={{ padding: "2rem", background: "#0d1117", minHeight: "100vh", color: "#c9d1d9" }}>
-      <h1 style={{ color: "#58a6ff", marginBottom: "1.5rem" }}>Attack Timeline Reconstruction</h1>
+    <div className="page">
+      <h1 className="page-title">Incident Timeline</h1>
+      <p className="page-subtitle">Evidence in the order it was collected.</p>
       {evidence.length === 0 ? (
-        <p style={{ color: "#8b949e" }}>No evidence collected yet.</p>
+        <div className="empty">No evidence collected yet.</div>
       ) : (
-        evidence.map((e, i) => <TimelineItem key={e.id} evidence={e} index={i} />)
+        <div className="timeline">
+          {evidence.map((e, i) => (
+            <TimelineItem key={e.id} evidence={e} index={i} />
+          ))}
+        </div>
       )}
     </div>
   );
