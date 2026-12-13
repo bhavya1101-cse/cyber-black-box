@@ -1,0 +1,26 @@
+Dec 12 01:58:02 prod-db-01 systemd[1]: Started PostgreSQL 15 database server.
+Dec 12 02:00:00 prod-db-01 CRON[21877]: (root) CMD (/opt/scripts/nightly_report.sh)
+Dec 12 02:03:41 prod-db-01 kernel: [884213.102331] ata2.00: exception Emask 0x0 SAct 0x1000 SErr 0x0 action 0x0
+Dec 12 02:03:41 prod-db-01 kernel: [884213.102340] ata2.00: failed command: READ FPDMA QUEUED
+Dec 12 02:03:41 prod-db-01 kernel: [884213.102352] blk_update_request: I/O error, dev sdb, sector 918273645 op 0x0:(READ)
+Dec 12 02:03:44 prod-db-01 smartd[812]: Device: /dev/sdb [SAT], 128 Currently unreadable (pending) sectors
+Dec 12 02:04:10 prod-db-01 postgres[1544]: [3-1] ERROR:  could not read block 88123 in file "base/16384/24601": Input/output error
+Dec 12 02:06:55 prod-db-01 nightly_report.sh[21877]: loading 4.2 GB result set into memory
+Dec 12 02:07:31 prod-db-01 kernel: [884443.551002] python3 invoked oom-killer: gfp_mask=0x100cca(GFP_HIGHUSER_MOVABLE), order=0
+Dec 12 02:07:31 prod-db-01 kernel: [884443.551120] Mem-Info: active_anon:3915204 free:21530 swap_free:0
+Dec 12 02:07:31 prod-db-01 kernel: [884443.551874] Out of memory: Killed process 1544 (postgres) total-vm:8791204kB, anon-rss:6120448kB
+Dec 12 02:07:32 prod-db-01 systemd[1]: postgresql.service: Main process exited, code=killed, status=9/KILL
+Dec 12 02:07:32 prod-db-01 systemd[1]: postgresql.service: Failed with result 'signal'.
+Dec 12 02:07:37 prod-db-01 systemd[1]: postgresql.service: Scheduled restart job, restart counter is at 1.
+Dec 12 02:07:41 prod-db-01 postgres[22012]: LOG:  database system was interrupted; last known up at 2026-12-12 02:03:12
+Dec 12 02:07:44 prod-db-01 postgres[22012]: PANIC:  could not read file "pg_wal/000000010000004A000000C3": Input/output error
+Dec 12 02:07:44 prod-db-01 systemd[1]: postgresql.service: Failed with result 'core-dump'.
+Dec 12 02:07:49 prod-db-01 systemd[1]: postgresql.service: Scheduled restart job, restart counter is at 2.
+Dec 12 02:07:53 prod-db-01 postgres[22058]: PANIC:  could not read file "pg_wal/000000010000004A000000C3": Input/output error
+Dec 12 02:07:53 prod-db-01 systemd[1]: postgresql.service: Start request repeated too quickly.
+Dec 12 02:07:53 prod-db-01 systemd[1]: postgresql.service: Failed with result 'core-dump'.
+Dec 12 02:07:53 prod-db-01 systemd[1]: Failed to start PostgreSQL 15 database server.
+Dec 12 02:08:02 prod-db-01 nginx[1201]: 2026/12/12 02:08:02 [error] 1201#0: *48812 connect() failed (111: Connection refused) while connecting to upstream, upstream: "http://127.0.0.1:8080/api/orders"
+Dec 12 02:08:05 prod-api-01 app[3310]: FATAL sqlalchemy.exc.OperationalError: could not connect to server prod-db-01:5432
+Dec 12 02:09:17 prod-db-01 kernel: [884549.004411] EXT4-fs error (device sdb1): ext4_find_entry:1455: inode #2: comm postgres: reading directory lblock 0
+Dec 12 02:09:17 prod-db-01 kernel: [884549.004520] EXT4-fs (sdb1): Remounting filesystem read-only
